@@ -1,13 +1,13 @@
-﻿using KooliProjekt.Application.Data;
+using System.IO;
+using System.Threading.Tasks;
 using KooliProjekt.Application.Features.EventFiles;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/events/{eventId:int}/files")]
     [ApiController]
     public class EventFilesController : ApiControllerBase
     {
@@ -18,31 +18,53 @@ namespace KooliProjekt.WebAPI.Controllers
             _mediator = mediator;
         }
 
-        [HttpGet]
-        public async Task<ActionResult<List<EventFile>>> Get()
+        [HttpPost]
+        [RequestSizeLimit(10 * 1024 * 1024)]
+        public async Task<IActionResult> AddFile(int eventId, IFormFile file)
         {
-            var query = new GetEventFileListQuery();
-            var result = await _mediator.Send(query);
-            return Ok(result);
+            if (file == null)
+            {
+                return BadRequest("A file is required.");
+            }
+
+            using var inputStream = file.OpenReadStream();
+            var result = await _mediator.Send(new AddFileCommand
+            {
+                EventId = eventId,
+                FileName = Path.GetFileName(file.FileName),
+                FileSize = file.Length,
+                InputStream = inputStream
+            });
+            return Result(result);
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EventFile>> Get(int id)
+        [HttpGet]
+        public async Task<IActionResult> ListFiles(int eventId)
         {
-            if (id <= 0)
+            return Result(await _mediator.Send(new ListFilesQuery { EventId = eventId }));
+        }
+
+        [HttpGet("{fileId:int}")]
+        public async Task<IActionResult> GetFile(int eventId, int fileId)
+        {
+            var result = await _mediator.Send(new GetFileCommand { EventId = eventId, FileId = fileId });
+            if (result.HasErrors)
+            {
+                return BadRequest(result);
+            }
+
+            if (result.Value == null)
             {
                 return NotFound();
             }
 
-            var query = new GetEventFileQuery { Id = id };
-            var result = await _mediator.Send(query);
+            return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+        }
 
-            if (result == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(result);
+        [HttpDelete("{fileId:int}")]
+        public async Task<IActionResult> DeleteFile(int eventId, int fileId)
+        {
+            return Result(await _mediator.Send(new DeleteFileCommand { EventId = eventId, FileId = fileId }));
         }
     }
 }
