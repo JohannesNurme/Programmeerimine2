@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,13 +25,15 @@ namespace KooliProjekt.Application.Behaviors
             var response = new TResponse();
             var context = new ValidationContext<TRequest>(request);
             
-            var validationFailures = await Task.WhenAll(
-                _validators.Select(validator => validator.ValidateAsync(context)));
-
-            var errors = validationFailures
-                .Where(validationResult => !validationResult.IsValid)
-                .SelectMany(validationResult => validationResult.Errors)
-                .ToList();
+            var errors = new List<FluentValidation.Results.ValidationFailure>();
+            foreach (var validator in _validators)
+            {
+                var validationResult = await validator.ValidateAsync(context, cancellationToken);
+                if (!validationResult.IsValid)
+                {
+                    errors.AddRange(validationResult.Errors);
+                }
+            }
 
             if (errors.Any())
             {

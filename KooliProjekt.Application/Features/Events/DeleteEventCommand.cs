@@ -1,30 +1,37 @@
-using System.Threading;
-using System.Threading.Tasks;
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System.Threading;
+using System.Threading.Tasks;
 
-namespace KooliProjekt.Application.Features.Events;
-
-public class DeleteEventCommand : IRequest<OperationResult<Unit>>, ITransactional
+namespace KooliProjekt.Application.Features.Events
 {
-    public int Id { get; set; }
-}
-
-public class DeleteEventCommandHandler : IRequestHandler<DeleteEventCommand, OperationResult<Unit>>
-{
-    private readonly ApplicationDbContext _context;
-    public DeleteEventCommandHandler(ApplicationDbContext context) => _context = context;
-
-    public async Task<OperationResult<Unit>> Handle(DeleteEventCommand request, CancellationToken cancellationToken)
+    public class DeleteEventCommand : IRequest<OperationResult>, ITransactional
     {
-        if (request.Id <= 0) return new OperationResult<Unit>().AddError("Id peab olema positiivne.");
-        var entity = await _context.Events.FindAsync(new object[] { request.Id }, cancellationToken);
-        if (entity == null) return new OperationResult<Unit>().AddError("Kirjet ei leitud.");
-        _context.Events.Remove(entity);
-        await _context.SaveChangesAsync(cancellationToken);
-        return new OperationResult<Unit>(Unit.Value);
+        public int Id { get; set; }
+    }
+
+    public class DeleteEventCommandHandler : IRequestHandler<DeleteEventCommand, OperationResult>
+    {
+        private readonly ApplicationDbContext _context;
+
+        public DeleteEventCommandHandler(ApplicationDbContext context) => _context = context;
+
+        public async Task<OperationResult> Handle(DeleteEventCommand request, CancellationToken cancellationToken)
+        {
+            var result = new OperationResult();
+            var item = await _context.Events.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+            if (item == null) return result.AddPropertyError(nameof(request.Id), "Event was not found.");
+            if (await _context.Registrations.AnyAsync(x => x.EventId == request.Id, cancellationToken) ||
+                await _context.EventFiles.AnyAsync(x => x.EventId == request.Id, cancellationToken))
+                return result.AddError("Event cannot be deleted while registrations or files refer to it.");
+
+            _context.Events.Remove(item);
+            await _context.SaveChangesAsync(cancellationToken);
+            return result;
+        }
     }
 }
 

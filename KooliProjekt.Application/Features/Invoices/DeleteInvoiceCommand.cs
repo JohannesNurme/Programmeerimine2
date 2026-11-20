@@ -1,30 +1,36 @@
-using System.Threading;
-using System.Threading.Tasks;
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System.Threading;
+using System.Threading.Tasks;
 
-namespace KooliProjekt.Application.Features.Invoices;
-
-public class DeleteInvoiceCommand : IRequest<OperationResult<Unit>>, ITransactional
+namespace KooliProjekt.Application.Features.Invoices
 {
-    public int Id { get; set; }
-}
-
-public class DeleteInvoiceCommandHandler : IRequestHandler<DeleteInvoiceCommand, OperationResult<Unit>>
-{
-    private readonly ApplicationDbContext _context;
-    public DeleteInvoiceCommandHandler(ApplicationDbContext context) => _context = context;
-
-    public async Task<OperationResult<Unit>> Handle(DeleteInvoiceCommand request, CancellationToken cancellationToken)
+    public class DeleteInvoiceCommand : IRequest<OperationResult>, ITransactional
     {
-        if (request.Id <= 0) return new OperationResult<Unit>().AddError("Id peab olema positiivne.");
-        var entity = await _context.Invoices.FindAsync(new object[] { request.Id }, cancellationToken);
-        if (entity == null) return new OperationResult<Unit>().AddError("Kirjet ei leitud.");
-        _context.Invoices.Remove(entity);
-        await _context.SaveChangesAsync(cancellationToken);
-        return new OperationResult<Unit>(Unit.Value);
+        public int Id { get; set; }
+    }
+
+    public class DeleteInvoiceCommandHandler : IRequestHandler<DeleteInvoiceCommand, OperationResult>
+    {
+        private readonly ApplicationDbContext _context;
+
+        public DeleteInvoiceCommandHandler(ApplicationDbContext context) => _context = context;
+
+        public async Task<OperationResult> Handle(DeleteInvoiceCommand request, CancellationToken cancellationToken)
+        {
+            var result = new OperationResult();
+            var item = await _context.Invoices.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+            if (item == null) return result.AddPropertyError(nameof(request.Id), "Invoice was not found.");
+            if (await _context.Payments.AnyAsync(x => x.InvoiceId == request.Id, cancellationToken))
+                return result.AddError("Invoice cannot be deleted while a payment refers to it.");
+
+            _context.Invoices.Remove(item);
+            await _context.SaveChangesAsync(cancellationToken);
+            return result;
+        }
     }
 }
 

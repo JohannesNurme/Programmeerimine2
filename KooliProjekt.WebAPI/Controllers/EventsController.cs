@@ -45,12 +45,16 @@ namespace KooliProjekt.WebAPI.Controllers
             return Ok(result);
         }
 
-        [HttpPost]
+        [HttpPost("Save")]
         public async Task<IActionResult> Save([FromBody] SaveEventCommand command)
-            => Result(await _mediator.Send(command));
+        {
+            return Result(await _mediator.Send(command));
+        }
 
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
-            => Result(await _mediator.Send(new DeleteEventCommand { Id = id }));
+        {
+            return Result(await _mediator.Send(new DeleteEventCommand { Id = id }));
+        }
     }
 }
