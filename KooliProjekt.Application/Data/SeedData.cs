@@ -13,19 +13,20 @@ namespace KooliProjekt.Application
             using (var context = new ApplicationDbContext(
                 serviceProvider.GetRequiredService<DbContextOptions<ApplicationDbContext>>()))
             {
-                // Kui andmed on juba olemas, siis uuesti ei täida
-                if (context.Customers.Any())
-                {
-                    return;
-                }
-
                 var random = new Random();
 
                 var firstNames = new[] { "Kati", "Mati", "Jaan", "Mari", "Karl", "Anni", "Peeter", "Eva", "Kristjan", "Laura" };
                 var lastNames = new[] { "Tamm", "Kask", "Saar", "Sepp", "Mägi", "Kukk", "Rebane", "Koppel", "Ilves", "Lepik" };
 
-                // 1. KLIENDID (Customers) 
-                for (int i = 1; i <= 35; i++)
+                // Tagame proovimiseks ühe administraatori ja ühe tavakasutaja.
+                if (!context.SystemUsers.Any(x => x.Email == "admin@kooliprojekt.ee"))
+                    context.SystemUsers.Add(new SystemUser { FirstName = "Admin", LastName = "Kasutaja", Email = "admin@kooliprojekt.ee", IsAdmin = true, PasswordHash = Security.PasswordHelper.HashPassword("Admin123!") });
+                if (!context.SystemUsers.Any(x => x.Email == "user@kooliprojekt.ee"))
+                    context.SystemUsers.Add(new SystemUser { FirstName = "Tavakasutaja", LastName = "Kasutaja", Email = "user@kooliprojekt.ee", IsAdmin = false, PasswordHash = Security.PasswordHelper.HashPassword("User123!") });
+                context.SaveChanges();
+
+                // 1. KLIENDID (Customers)
+                if (!context.Customers.Any()) for (int i = 1; i <= 35; i++)
                 {
                     var fName = firstNames[random.Next(firstNames.Length)];
                     var lName = lastNames[random.Next(lastNames.Length)];
@@ -41,7 +42,7 @@ namespace KooliProjekt.Application
                 context.SaveChanges();
 
                 // 2. KASUTAJAD (SystemUsers) 
-                for (int i = 1; i <= 35; i++)
+                if (context.SystemUsers.Count() < 35) for (int i = 1; i <= 35; i++)
                 {
                     var fName = firstNames[random.Next(firstNames.Length)];
                     var lName = lastNames[random.Next(lastNames.Length)];
@@ -51,13 +52,14 @@ namespace KooliProjekt.Application
                         FirstName = fName,
                         LastName = lName,
                         Email = $"user{i}@kooliprojekt.ee"
+                        ,PasswordHash = Security.PasswordHelper.HashPassword("User123!")
                     });
                 }
                 context.SaveChanges();
 
                 // 3. SÜNDMUSED (Events) 
                 var eventTitles = new[] { "Koolitus", "Seminar", "Veebinar", "Töötuba", "Konverents" };
-                for (int i = 1; i <= 35; i++)
+                if (!context.Events.Any()) for (int i = 1; i <= 35; i++)
                 {
                     context.Events.Add(new Event
                     {
@@ -74,7 +76,7 @@ namespace KooliProjekt.Application
                 var customers = context.Customers.ToList();
                 var events = context.Events.ToList();
 
-                for (int i = 0; i < 35; i++)
+                if (!context.Registrations.Any()) for (int i = 0; i < 35; i++)
                 {
                     context.Registrations.Add(new Registration
                     {
@@ -90,7 +92,7 @@ namespace KooliProjekt.Application
                 var registrations = context.Registrations.ToList();
                 var systemUsers = context.SystemUsers.ToList();
 
-                for (int i = 0; i < 35; i++)
+                if (!context.Invoices.Any()) for (int i = 0; i < 35; i++)
                 {
                     context.Invoices.Add(new Invoice
                     {
@@ -104,6 +106,30 @@ namespace KooliProjekt.Application
                     });
                 }
                 context.SaveChanges();
+
+                if (!context.Payments.Any())
+                {
+                    var invoices = context.Invoices.OrderBy(x => x.Id).ToList();
+                    var users = context.SystemUsers.OrderBy(x => x.Id).ToList();
+                    for (int i = 0; i < 35; i++) context.Payments.Add(new Payment
+                    {
+                        Amount = invoices[i % invoices.Count].Amount,
+                        PaymentDate = DateTime.UtcNow.AddDays(-i), Status = PaymentStatus.Completed,
+                        PaymentMethod = i % 2 == 0 ? "Kaart" : "Pangaülekanne",
+                        InvoiceId = invoices[i % invoices.Count].Id, SystemUserId = users[i % users.Count].Id
+                    });
+                    context.SaveChanges();
+                }
+                if (!context.EventFiles.Any())
+                {
+                    var eventIds = context.Events.OrderBy(x => x.Id).Select(x => x.Id).ToList();
+                    for (int i = 0; i < 35; i++) context.EventFiles.Add(new EventFile
+                    {
+                        EventId = eventIds[i % eventIds.Count], FileName = $"event-{i + 1}.txt",
+                        FilePath = $"events/{i + 1}/event-{i + 1}.txt", UploadedAt = DateTime.UtcNow.AddDays(-i)
+                    });
+                    context.SaveChanges();
+                }
             }
         }
     }

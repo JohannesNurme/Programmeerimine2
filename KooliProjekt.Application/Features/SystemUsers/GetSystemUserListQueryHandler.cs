@@ -33,6 +33,7 @@ namespace KooliProjekt.Application.Features.SystemUsers
                     Id = u.Id,
                     Name = u.Email,
                     Email = u.Email
+                    ,IsAdmin = u.IsAdmin
                 })
                 .ToListAsync(cancellationToken);
 

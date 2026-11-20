@@ -7,7 +7,7 @@ namespace KooliProjekt.WebAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class SystemUsersController : ControllerBase
+    public class SystemUsersController : ApiControllerBase
     {
         private readonly IMediator _mediator;
 
@@ -46,6 +46,20 @@ namespace KooliProjekt.WebAPI.Controllers
             }
 
             return Ok(result);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Save([FromBody] SaveSystemUserCommand command)
+        {
+            var result = await _mediator.Send(command);
+            return Result(result);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var result = await _mediator.Send(new DeleteSystemUserCommand { Id = id });
+            return Result(result);
         }
     }
 }

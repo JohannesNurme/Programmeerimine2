@@ -44,5 +44,13 @@ namespace KooliProjekt.WebAPI.Controllers
 
             return Ok(result);
         }
+
+        [HttpPost]
+        public async Task<IActionResult> Save([FromBody] SaveEventFileCommand command)
+            => Result(await _mediator.Send(command));
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+            => Result(await _mediator.Send(new DeleteEventFileCommand { Id = id }));
     }
 }

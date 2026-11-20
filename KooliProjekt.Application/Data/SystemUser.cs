@@ -21,6 +21,12 @@ public class SystemUser
     [StringLength(254)]
     public string Email { get; set; } = string.Empty;
 
+    [Required]
+    [StringLength(512)]
+    public string PasswordHash { get; set; } = string.Empty;
+
+    public bool IsAdmin { get; set; }
+
     public ICollection<Invoice> Invoices { get; set; }
         = new List<Invoice>();
 

@@ -8,6 +8,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 using System;
 
 namespace KooliProjekt.WebAPI
@@ -27,6 +30,22 @@ namespace KooliProjekt.WebAPI
             });
 
             builder.Services.AddControllers();
+            builder.Services.AddHttpContextAccessor();
+            var jwtSettings = builder.Configuration.GetSection("Jwt").Get<KooliProjekt.Application.Security.JwtSettings>() ?? new KooliProjekt.Application.Security.JwtSettings();
+            builder.Services.Configure<KooliProjekt.Application.Security.JwtSettings>(builder.Configuration.GetSection("Jwt"));
+            builder.Services.AddScoped<KooliProjekt.Application.Security.JwtTokenBuilder>();
+            builder.Services.AddScoped<KooliProjekt.Application.Security.IUserProvider, KooliProjekt.Application.Security.WebUserProvider>();
+            builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true, ValidIssuer = jwtSettings.Issuer,
+                    ValidateAudience = true, ValidAudience = jwtSettings.Audience,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Secret)),
+                    ValidateLifetime = true
+                };
+            });
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
@@ -71,6 +90,7 @@ namespace KooliProjekt.WebAPI
                 app.UseSwaggerUI();
             }
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllers();
