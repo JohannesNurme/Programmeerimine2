@@ -38,9 +38,10 @@ namespace KooliProjekt.WebAPI.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ListFiles(int eventId)
+        public async Task<IActionResult> ListFiles(int eventId, [FromQuery] ListFilesQuery query)
         {
-            return Result(await _mediator.Send(new ListFilesQuery { EventId = eventId }));
+            query.EventId = eventId;
+            return Result(await _mediator.Send(query));
         }
 
         [HttpGet("{fileId:int}")]

@@ -1,25 +1,26 @@
-﻿using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Dto;
+using KooliProjekt.Application.Infrastructure.Paging;
+using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using KooliProjekt.Application.Data;
 
-namespace KooliProjekt.Application.Features.Registrations
+namespace KooliProjekt.Application.Features.Registrations;
+
+public class GetRegistrationListQueryHandler : IRequestHandler<GetRegistrationListQuery, OperationResult<PagedResult<RegistrationDto>>>
 {
-    public class GetRegistrationListQueryHandler : IRequestHandler<GetRegistrationListQuery, List<Registration>>
+    private readonly ApplicationDbContext _context;
+    public GetRegistrationListQueryHandler(ApplicationDbContext context) => _context = context;
+    public async Task<OperationResult<PagedResult<RegistrationDto>>> Handle(GetRegistrationListQuery request, CancellationToken cancellationToken)
     {
-        private readonly ApplicationDbContext _context;
-
-        public GetRegistrationListQueryHandler(ApplicationDbContext context)
+        var query = _context.Registrations.AsNoTracking().OrderByDescending(r => r.RegisteredAt).Select(r => new RegistrationDto
         {
-            _context = context;
-        }
-
-        public async Task<List<Registration>> Handle(GetRegistrationListQuery request, CancellationToken cancellationToken)
-        {
-            return await _context.Registrations
-                .ToListAsync(cancellationToken);
-        }
+            Id = r.Id, CustomerId = r.CustomerId, CustomerName = r.Customer.FirstName + " " + r.Customer.LastName,
+            EventId = r.EventId, EventName = r.Event.Name, RegisteredAt = r.RegisteredAt, Status = r.Status
+        });
+        return new OperationResult<PagedResult<RegistrationDto>>(await query.ToPagedResultAsync(request.Page, request.PageSize, cancellationToken));
     }
 }

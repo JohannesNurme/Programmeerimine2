@@ -4,7 +4,9 @@ using KooliProjekt.Application.Data;
 
 namespace KooliProjekt.Application.Features.Events
 {
-    public class GetEventListQuery : IRequest<List<Event>>
+    public class GetEventListQuery : IRequest<KooliProjekt.Application.Infrastructure.Results.OperationResult<KooliProjekt.Application.Infrastructure.Paging.PagedResult<KooliProjekt.Application.Dto.EventDto>>>
     {
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
     }
 }

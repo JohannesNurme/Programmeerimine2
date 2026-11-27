@@ -4,7 +4,9 @@ using KooliProjekt.Application.Data;
 
 namespace KooliProjekt.Application.Features.Invoices
 {
-    public class GetInvoiceListQuery : IRequest<List<Invoice>>
+    public class GetInvoiceListQuery : IRequest<KooliProjekt.Application.Infrastructure.Results.OperationResult<KooliProjekt.Application.Infrastructure.Paging.PagedResult<KooliProjekt.Application.Dto.InvoiceDto>>>
     {
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
     }
 }

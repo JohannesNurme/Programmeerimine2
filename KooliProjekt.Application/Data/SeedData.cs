@@ -57,6 +57,21 @@ namespace KooliProjekt.Application
                 }
                 context.SaveChanges();
 
+                // Igal sisselogival kasutajal peab olema Public API jaoks kliendiprofiil.
+                foreach (var user in context.SystemUsers.ToList())
+                {
+                    if (!context.Customers.Any(x => x.Email == user.Email))
+                    {
+                        context.Customers.Add(new Customer
+                        {
+                            FirstName = user.FirstName,
+                            LastName = user.LastName,
+                            Email = user.Email
+                        });
+                    }
+                }
+                context.SaveChanges();
+
                 // 3. SÜNDMUSED (Events) 
                 var eventTitles = new[] { "Koolitus", "Seminar", "Veebinar", "Töötuba", "Konverents" };
                 if (!context.Events.Any()) for (int i = 1; i <= 35; i++)

@@ -1,24 +1,23 @@
-﻿using System.Threading;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Dto;
+using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using KooliProjekt.Application.Data;
 
-namespace KooliProjekt.Application.Features.Invoices
+namespace KooliProjekt.Application.Features.Invoices;
+
+public class GetInvoiceQueryHandler : IRequestHandler<GetInvoiceQuery, OperationResult<InvoiceDto>>
 {
-    public class GetInvoiceQueryHandler : IRequestHandler<GetInvoiceQuery, Invoice>
+    private readonly ApplicationDbContext _context;
+    public GetInvoiceQueryHandler(ApplicationDbContext context) => _context = context;
+    public async Task<OperationResult<InvoiceDto>> Handle(GetInvoiceQuery request, CancellationToken cancellationToken)
     {
-        private readonly ApplicationDbContext _context;
-
-        public GetInvoiceQueryHandler(ApplicationDbContext context)
-        {
-            _context = context;
-        }
-
-        public async Task<Invoice> Handle(GetInvoiceQuery request, CancellationToken cancellationToken)
-        {
-            return await _context.Invoices
-                .FirstOrDefaultAsync(m => m.Id == request.Id, cancellationToken);
-        }
+        var item = await _context.Invoices.AsNoTracking().Where(i => i.Id == request.Id)
+            .Select(i => new InvoiceDto { Id = i.Id, InvoiceNumber = i.InvoiceNumber, IssueDate = i.IssueDate, DueDate = i.DueDate, Amount = i.Amount, Status = i.Status, RegistrationId = i.RegistrationId, SystemUserId = i.SystemUserId })
+            .FirstOrDefaultAsync(cancellationToken);
+        return new OperationResult<InvoiceDto>(item);
     }
 }

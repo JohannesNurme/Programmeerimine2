@@ -1,25 +1,27 @@
-﻿using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Dto;
+using KooliProjekt.Application.Infrastructure.Paging;
+using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using KooliProjekt.Application.Data;
 
-namespace KooliProjekt.Application.Features.Customers
+namespace KooliProjekt.Application.Features.Customers;
+
+public class GetCustomerListQueryHandler : IRequestHandler<GetCustomerListQuery, OperationResult<PagedResult<CustomerDto>>>
 {
-    public class GetCustomerListQueryHandler : IRequestHandler<GetCustomerListQuery, List<Customer>>
+    private readonly ApplicationDbContext _context;
+    public GetCustomerListQueryHandler(ApplicationDbContext context) => _context = context;
+
+    public async Task<OperationResult<PagedResult<CustomerDto>>> Handle(GetCustomerListQuery request, CancellationToken cancellationToken)
     {
-        private readonly ApplicationDbContext _context;
-
-        public GetCustomerListQueryHandler(ApplicationDbContext context)
+        var query = _context.Customers.AsNoTracking().OrderBy(c => c.Id).Select(c => new CustomerDto
         {
-            _context = context;
-        }
-
-        public async Task<List<Customer>> Handle(GetCustomerListQuery request, CancellationToken cancellationToken)
-        {
-            return await _context.Customers
-                .ToListAsync(cancellationToken);
-        }
+            Id = c.Id, FirstName = c.FirstName, LastName = c.LastName, Email = c.Email, Phone = c.Phone
+        });
+        return new OperationResult<PagedResult<CustomerDto>>(
+            await query.ToPagedResultAsync(request.Page, request.PageSize, cancellationToken));
     }
 }

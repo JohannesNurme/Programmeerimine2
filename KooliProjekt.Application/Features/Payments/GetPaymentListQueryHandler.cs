@@ -1,25 +1,26 @@
-﻿using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Dto;
+using KooliProjekt.Application.Infrastructure.Paging;
+using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using KooliProjekt.Application.Data;
 
-namespace KooliProjekt.Application.Features.Payments
+namespace KooliProjekt.Application.Features.Payments;
+
+public class GetPaymentListQueryHandler : IRequestHandler<GetPaymentListQuery, OperationResult<PagedResult<PaymentDto>>>
 {
-    public class GetPaymentListQueryHandler : IRequestHandler<GetPaymentListQuery, List<Payment>>
+    private readonly ApplicationDbContext _context;
+    public GetPaymentListQueryHandler(ApplicationDbContext context) => _context = context;
+    public async Task<OperationResult<PagedResult<PaymentDto>>> Handle(GetPaymentListQuery request, CancellationToken cancellationToken)
     {
-        private readonly ApplicationDbContext _context;
-
-        public GetPaymentListQueryHandler(ApplicationDbContext context)
+        var query = _context.Payments.AsNoTracking().OrderByDescending(p => p.PaymentDate).Select(p => new PaymentDto
         {
-            _context = context;
-        }
-
-        public async Task<List<Payment>> Handle(GetPaymentListQuery request, CancellationToken cancellationToken)
-        {
-            return await _context.Payments
-                .ToListAsync(cancellationToken);
-        }
+            Id = p.Id, PaymentDate = p.PaymentDate, Amount = p.Amount, Status = p.Status,
+            PaymentMethod = p.PaymentMethod, InvoiceId = p.InvoiceId, SystemUserId = p.SystemUserId
+        });
+        return new OperationResult<PagedResult<PaymentDto>>(await query.ToPagedResultAsync(request.Page, request.PageSize, cancellationToken));
     }
 }

@@ -1,58 +1,28 @@
-﻿using KooliProjekt.Application.Data;
+using System.Threading.Tasks;
 using KooliProjekt.Application.Features.Events;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
-namespace KooliProjekt.WebAPI.Controllers
+namespace KooliProjekt.WebAPI.Controllers;
+
+public class EventsController : AdminApiBaseController
 {
-    public class EventsController : AdminApiBaseController
+    private readonly IMediator _mediator;
+    public EventsController(IMediator mediator) => _mediator = mediator;
+
+    [HttpGet]
+    public async Task<IActionResult> Get([FromQuery] GetEventListQuery query) => Result(await _mediator.Send(query));
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Get(int id)
     {
-        private readonly IMediator _mediator;
-
-        public EventsController(IMediator mediator)
-        {
-            _mediator = mediator;
-        }
-
-        [HttpGet]
-        public async Task<ActionResult<List<Event>>> Get()
-        {
-            var query = new GetEventListQuery();
-            var result = await _mediator.Send(query);
-            return Ok(result);
-        }
-
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Event>> Get(int id)
-        {
-            if (id <= 0)
-            {
-                return NotFound();
-            }
-
-            var query = new GetEventQuery { Id = id };
-            var result = await _mediator.Send(query);
-
-            if (result == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(result);
-        }
-
-        [HttpPost("Save")]
-        public async Task<IActionResult> Save([FromBody] SaveEventCommand command)
-        {
-            return Result(await _mediator.Send(command));
-        }
-
-        [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            return Result(await _mediator.Send(new DeleteEventCommand { Id = id }));
-        }
+        if (id <= 0) return NotFound();
+        return Result(await _mediator.Send(new GetEventQuery { Id = id }));
     }
+
+    [HttpPost("Save")]
+    public async Task<IActionResult> Save([FromBody] SaveEventCommand command) => Result(await _mediator.Send(command));
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id) => Result(await _mediator.Send(new DeleteEventCommand { Id = id }));
 }

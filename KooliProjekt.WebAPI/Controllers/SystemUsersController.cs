@@ -1,61 +1,28 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using MediatR;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Features.SystemUsers;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
 
-namespace KooliProjekt.WebAPI.Controllers
+namespace KooliProjekt.WebAPI.Controllers;
+
+public class SystemUsersController : AdminApiBaseController
 {
-    public class SystemUsersController : AdminApiBaseController
+    private readonly IMediator _mediator;
+    public SystemUsersController(IMediator mediator) => _mediator = mediator;
+
+    [HttpGet]
+    public async Task<IActionResult> Get([FromQuery] GetSystemUserListQuery query) => Result(await _mediator.Send(query));
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Get(int id)
     {
-        private readonly IMediator _mediator;
-
-        public SystemUsersController(IMediator mediator)
-        {
-            _mediator = mediator;
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> Get([FromQuery] GetSystemUserListQuery query)
-        {
-            var result = await _mediator.Send(query);
-
-            if (result == null)
-            {
-                return BadRequest(result);
-            }
-
-            return Ok(result.Value);
-        }
-
-        [HttpGet("{id}")]
-        public async Task<IActionResult> Get(int id)
-        {
-            if (id <= 0)
-            {
-                return NotFound();
-            }
-
-            var query = new GetSystemUserQuery { Id = id };
-            var result = await _mediator.Send(query);
-
-            if (result == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(result);
-        }
-
-        [HttpPost("Save")]
-        public async Task<IActionResult> Save([FromBody] SaveSystemUserCommand command)
-        {
-            return Result(await _mediator.Send(command));
-        }
-
-        [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            return Result(await _mediator.Send(new DeleteSystemUserCommand { Id = id }));
-        }
+        if (id <= 0) return NotFound();
+        return Result(await _mediator.Send(new GetSystemUserQuery { Id = id }));
     }
+
+    [HttpPost("Save")]
+    public async Task<IActionResult> Save([FromBody] SaveSystemUserCommand command) => Result(await _mediator.Send(command));
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id) => Result(await _mediator.Send(new DeleteSystemUserCommand { Id = id }));
 }
