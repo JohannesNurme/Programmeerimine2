@@ -8,8 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace KooliProjekt.WebAPI.Controllers
 {
     [Route("api/events/{eventId:int}/files")]
-    [ApiController]
-    public class EventFilesController : ApiControllerBase
+    public class EventFilesController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

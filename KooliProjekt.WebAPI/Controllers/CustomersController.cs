@@ -7,9 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class CustomersController : ApiControllerBase
+    public class CustomersController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

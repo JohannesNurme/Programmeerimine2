@@ -7,8 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace KooliProjekt.WebAPI.Controllers
 {
     [ApiController]
-    [Route("[controller]")]
-    public class WeatherForecastController : ControllerBase
+    public class WeatherForecastController : AdminApiBaseController
     {
         private static readonly string[] Summaries = new[]
         {

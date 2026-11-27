@@ -5,9 +5,7 @@ using KooliProjekt.Application.Features.SystemUsers;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class SystemUsersController : ApiControllerBase
+    public class SystemUsersController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

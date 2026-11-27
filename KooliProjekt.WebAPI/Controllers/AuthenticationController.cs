@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace KooliProjekt.WebAPI.Controllers;
 
 [AllowAnonymous]
-[Route("api/[controller]")]
 public class AuthenticationController : ApiControllerBase
 {
     private readonly IMediator _mediator;

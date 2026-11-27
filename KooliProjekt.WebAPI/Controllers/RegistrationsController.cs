@@ -7,9 +7,7 @@ using System.Threading.Tasks;
 
 namespace KooliProjekt.WebAPI.Controllers
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class RegistrationsController : ApiControllerBase
+    public class RegistrationsController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 
