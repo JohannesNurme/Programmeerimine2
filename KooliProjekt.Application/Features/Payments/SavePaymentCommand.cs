@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -22,19 +23,19 @@ namespace KooliProjekt.Application.Features.Payments
 
     public class SavePaymentCommandHandler : IRequestHandler<SavePaymentCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public SavePaymentCommandHandler(ApplicationDbContext context) => _context = context;
+        public SavePaymentCommandHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
         public async Task<OperationResult> Handle(SavePaymentCommand request, CancellationToken cancellationToken)
         {
             var result = new OperationResult();
             var item = request.Id == 0
                 ? new Payment()
-                : await _context.Payments.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+                : await _unitOfWork.Payments.Query.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
             if (item == null) return result.AddPropertyError(nameof(request.Id), "Payment was not found.");
-            if (request.Id == 0) _context.Payments.Add(item);
+            if (request.Id == 0) _unitOfWork.Payments.Add(item);
 
             item.PaymentDate = request.PaymentDate;
             item.Amount = request.Amount;
@@ -42,7 +43,7 @@ namespace KooliProjekt.Application.Features.Payments
             item.PaymentMethod = request.PaymentMethod;
             item.SystemUserId = request.SystemUserId;
             item.InvoiceId = request.InvoiceId;
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return result;
         }
     }

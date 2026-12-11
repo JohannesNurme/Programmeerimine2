@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using FluentValidation;
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Security;
 using MediatR;
@@ -18,11 +19,11 @@ public class RegisterForEventCommand : IRequest<OperationResult<int>>, ITransact
 
 public class RegisterForEventCommandHandler : IRequestHandler<RegisterForEventCommand, OperationResult<int>>
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly IUserProvider _userProvider;
-    public RegisterForEventCommandHandler(ApplicationDbContext context, IUserProvider userProvider)
+    public RegisterForEventCommandHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
     {
-        _context = context;
+        _unitOfWork = unitOfWork;
         _userProvider = userProvider;
     }
 
@@ -31,22 +32,22 @@ public class RegisterForEventCommandHandler : IRequestHandler<RegisterForEventCo
         if (_userProvider.UserId is not int userId)
             return new OperationResult<int>().AddError("Sisselogitud kasutajat ei leitud.");
 
-        var account = await _context.SystemUsers.FirstOrDefaultAsync(x => x.Id == userId, cancellationToken);
+        var account = await _unitOfWork.SystemUsers.Query.FirstOrDefaultAsync(x => x.Id == userId, cancellationToken);
         if (account == null) return new OperationResult<int>().AddError("Sisselogitud kasutajat ei leitud.");
 
-        var customer = await _context.Customers.FirstOrDefaultAsync(x => x.Email == account.Email, cancellationToken);
+        var customer = await _unitOfWork.Customers.Query.FirstOrDefaultAsync(x => x.Email == account.Email, cancellationToken);
         if (customer == null) return new OperationResult<int>().AddError("Loo enne üritusele registreerumist oma profiil.");
 
-        var eventItem = await _context.Events.FirstOrDefaultAsync(x => x.Id == request.EventId, cancellationToken);
+        var eventItem = await _unitOfWork.Events.Query.FirstOrDefaultAsync(x => x.Id == request.EventId, cancellationToken);
         if (eventItem == null) return new OperationResult<int>().AddError("Üritust ei leitud.");
         if (eventItem.StartTime <= DateTime.Now) return new OperationResult<int>().AddError("Üritusele ei saa registreeruda, sest see on juba alanud.");
 
-        var alreadyRegistered = await _context.Registrations.AnyAsync(r =>
+        var alreadyRegistered = await _unitOfWork.Registrations.Query.AnyAsync(r =>
             r.EventId == request.EventId && r.CustomerId == customer.Id && r.Status != RegistrationStatus.Cancelled,
             cancellationToken);
         if (alreadyRegistered) return new OperationResult<int>().AddError("Oled sellele üritusele juba registreerunud.");
 
-        var registeredCount = await _context.Registrations.CountAsync(r =>
+        var registeredCount = await _unitOfWork.Registrations.Query.CountAsync(r =>
             r.EventId == request.EventId && r.Status != RegistrationStatus.Cancelled,
             cancellationToken);
         if (registeredCount >= eventItem.Capacity) return new OperationResult<int>().AddError("Üritusel pole enam vabu kohti.");
@@ -58,8 +59,8 @@ public class RegisterForEventCommandHandler : IRequestHandler<RegisterForEventCo
             RegisteredAt = DateTime.Now,
             Status = RegistrationStatus.Confirmed
         };
-        _context.Registrations.Add(registration);
-        await _context.SaveChangesAsync(cancellationToken);
+        _unitOfWork.Registrations.Add(registration);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return new OperationResult<int>(registration.Id);
     }
 }

@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -23,19 +24,19 @@ namespace KooliProjekt.Application.Features.Events
 
     public class SaveEventCommandHandler : IRequestHandler<SaveEventCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public SaveEventCommandHandler(ApplicationDbContext context) => _context = context;
+        public SaveEventCommandHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
         public async Task<OperationResult> Handle(SaveEventCommand request, CancellationToken cancellationToken)
         {
             var result = new OperationResult();
             var item = request.Id == 0
                 ? new Event()
-                : await _context.Events.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+                : await _unitOfWork.Events.Query.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
             if (item == null) return result.AddPropertyError(nameof(request.Id), "Event was not found.");
-            if (request.Id == 0) _context.Events.Add(item);
+            if (request.Id == 0) _unitOfWork.Events.Add(item);
 
             item.Name = request.Name;
             item.StartTime = request.StartTime;
@@ -44,7 +45,7 @@ namespace KooliProjekt.Application.Features.Events
             item.Price = request.Price;
             item.Schedule = request.Schedule;
             item.Summary = request.Summary;
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return result;
         }
     }

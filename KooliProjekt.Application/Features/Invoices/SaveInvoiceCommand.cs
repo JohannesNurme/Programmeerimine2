@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -23,19 +24,19 @@ namespace KooliProjekt.Application.Features.Invoices
 
     public class SaveInvoiceCommandHandler : IRequestHandler<SaveInvoiceCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public SaveInvoiceCommandHandler(ApplicationDbContext context) => _context = context;
+        public SaveInvoiceCommandHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
         public async Task<OperationResult> Handle(SaveInvoiceCommand request, CancellationToken cancellationToken)
         {
             var result = new OperationResult();
             var item = request.Id == 0
                 ? new Invoice()
-                : await _context.Invoices.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+                : await _unitOfWork.Invoices.Query.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
             if (item == null) return result.AddPropertyError(nameof(request.Id), "Invoice was not found.");
-            if (request.Id == 0) _context.Invoices.Add(item);
+            if (request.Id == 0) _unitOfWork.Invoices.Add(item);
 
             item.InvoiceNumber = request.InvoiceNumber;
             item.IssueDate = request.IssueDate;
@@ -44,7 +45,7 @@ namespace KooliProjekt.Application.Features.Invoices
             item.Status = request.Status;
             item.SystemUserId = request.SystemUserId;
             item.RegistrationId = request.RegistrationId;
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return result;
         }
     }

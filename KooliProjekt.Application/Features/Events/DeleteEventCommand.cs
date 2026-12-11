@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -15,21 +16,21 @@ namespace KooliProjekt.Application.Features.Events
 
     public class DeleteEventCommandHandler : IRequestHandler<DeleteEventCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public DeleteEventCommandHandler(ApplicationDbContext context) => _context = context;
+        public DeleteEventCommandHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
         public async Task<OperationResult> Handle(DeleteEventCommand request, CancellationToken cancellationToken)
         {
             var result = new OperationResult();
-            var item = await _context.Events.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+            var item = await _unitOfWork.Events.Query.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
             if (item == null) return result.AddPropertyError(nameof(request.Id), "Event was not found.");
-            if (await _context.Registrations.AnyAsync(x => x.EventId == request.Id, cancellationToken) ||
-                await _context.EventFiles.AnyAsync(x => x.EventId == request.Id, cancellationToken))
+            if (await _unitOfWork.Registrations.Query.AnyAsync(x => x.EventId == request.Id, cancellationToken) ||
+                await _unitOfWork.EventFiles.Query.AnyAsync(x => x.EventId == request.Id, cancellationToken))
                 return result.AddError("Event cannot be deleted while registrations or files refer to it.");
 
-            _context.Events.Remove(item);
-            await _context.SaveChangesAsync(cancellationToken);
+            _unitOfWork.Events.Remove(item);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return result;
         }
     }

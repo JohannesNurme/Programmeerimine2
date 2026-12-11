@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using FluentValidation;
 using KooliProjekt.Application.Behaviors;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Security;
 using MediatR;
@@ -19,11 +20,11 @@ public class SaveMyProfileCommand : IRequest<OperationResult<MyProfileDto>>, ITr
 
 public class SaveMyProfileCommandHandler : IRequestHandler<SaveMyProfileCommand, OperationResult<MyProfileDto>>
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly IUserProvider _userProvider;
-    public SaveMyProfileCommandHandler(ApplicationDbContext context, IUserProvider userProvider)
+    public SaveMyProfileCommandHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
     {
-        _context = context;
+        _unitOfWork = unitOfWork;
         _userProvider = userProvider;
     }
 
@@ -32,21 +33,21 @@ public class SaveMyProfileCommandHandler : IRequestHandler<SaveMyProfileCommand,
         if (_userProvider.UserId is not int userId)
             return new OperationResult<MyProfileDto>().AddError("Sisselogitud kasutajat ei leitud.");
 
-        var account = await _context.SystemUsers.FirstOrDefaultAsync(x => x.Id == userId, cancellationToken);
+        var account = await _unitOfWork.SystemUsers.Query.FirstOrDefaultAsync(x => x.Id == userId, cancellationToken);
         if (account == null)
             return new OperationResult<MyProfileDto>().AddError("Sisselogitud kasutajat ei leitud.");
 
-        var customer = await _context.Customers.FirstOrDefaultAsync(x => x.Email == account.Email, cancellationToken);
+        var customer = await _unitOfWork.Customers.Query.FirstOrDefaultAsync(x => x.Email == account.Email, cancellationToken);
         if (customer == null)
         {
             customer = new Customer { Email = account.Email };
-            _context.Customers.Add(customer);
+            _unitOfWork.Customers.Add(customer);
         }
 
         customer.FirstName = request.FirstName;
         customer.LastName = request.LastName;
         customer.Phone = request.Phone;
-        await _context.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new OperationResult<MyProfileDto>(new MyProfileDto
         {

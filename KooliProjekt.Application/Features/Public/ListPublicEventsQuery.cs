@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -14,13 +15,13 @@ public class ListPublicEventsQuery : IRequest<OperationResult<List<PublicEventDt
 
 public class ListPublicEventsQueryHandler : IRequestHandler<ListPublicEventsQuery, OperationResult<List<PublicEventDto>>>
 {
-    private readonly ApplicationDbContext _context;
-    public ListPublicEventsQueryHandler(ApplicationDbContext context) => _context = context;
+    private readonly IUnitOfWork _unitOfWork;
+    public ListPublicEventsQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
     public async Task<OperationResult<List<PublicEventDto>>> Handle(ListPublicEventsQuery request, CancellationToken cancellationToken)
     {
         var now = DateTime.Now;
-        var events = await _context.Events
+        var events = await _unitOfWork.Events.Query
             .Where(e => e.StartTime > now && e.Capacity > e.Registrations.Count(r => r.Status != RegistrationStatus.Cancelled))
             .OrderBy(e => e.StartTime)
             .Select(e => new PublicEventDto

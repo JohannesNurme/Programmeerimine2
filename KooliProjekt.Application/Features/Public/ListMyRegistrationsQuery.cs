@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Security;
 using MediatR;
@@ -14,11 +15,11 @@ public class ListMyRegistrationsQuery : IRequest<OperationResult<List<MyRegistra
 
 public class ListMyRegistrationsQueryHandler : IRequestHandler<ListMyRegistrationsQuery, OperationResult<List<MyRegistrationDto>>>
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly IUserProvider _userProvider;
-    public ListMyRegistrationsQueryHandler(ApplicationDbContext context, IUserProvider userProvider)
+    public ListMyRegistrationsQueryHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
     {
-        _context = context;
+        _unitOfWork = unitOfWork;
         _userProvider = userProvider;
     }
 
@@ -27,8 +28,8 @@ public class ListMyRegistrationsQueryHandler : IRequestHandler<ListMyRegistratio
         if (_userProvider.UserId is not int userId)
             return new OperationResult<List<MyRegistrationDto>>().AddError("Sisselogitud kasutajat ei leitud.");
 
-        var rows = await _context.Registrations
-            .Where(r => r.Customer.Email == _context.SystemUsers.Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefault())
+        var rows = await _unitOfWork.Registrations.Query
+            .Where(r => r.Customer.Email == _unitOfWork.SystemUsers.Query.Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefault())
             .OrderByDescending(r => r.RegisteredAt)
             .Select(r => new MyRegistrationDto
             {

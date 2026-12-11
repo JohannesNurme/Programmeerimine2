@@ -2,6 +2,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Files;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
@@ -11,19 +12,19 @@ namespace KooliProjekt.Application.Features.EventFiles
 {
     public class GetFileCommandHandler : IRequestHandler<GetFileCommand, OperationResult<EventFileDownload>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IFileClient _fileClient;
 
-        public GetFileCommandHandler(ApplicationDbContext context, IFileClient fileClient)
+        public GetFileCommandHandler(IUnitOfWork unitOfWork, IFileClient fileClient)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _fileClient = fileClient;
         }
 
         public async Task<OperationResult<EventFileDownload>> Handle(GetFileCommand request, CancellationToken cancellationToken)
         {
             var result = new OperationResult<EventFileDownload>();
-            var file = await _context.EventFiles.AsNoTracking().FirstOrDefaultAsync(
+            var file = await _unitOfWork.EventFiles.Query.AsNoTracking().FirstOrDefaultAsync(
                 f => f.Id == request.FileId && f.EventId == request.EventId, cancellationToken);
             if (file == null)
             {
