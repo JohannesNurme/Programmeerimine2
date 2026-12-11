@@ -10,7 +10,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.Public;
 
-public class ListMyInvoicesQuery : IRequest<OperationResult<List<MyInvoiceDto>>> { }
+public class ListMyInvoicesQuery : IRequest<OperationResult<List<MyInvoiceDto>>>
+{
+    public string? InvoiceNumber { get; set; }
+    public InvoiceStatus? Status { get; set; }
+    public System.DateTime? IssueDateFrom { get; set; }
+    public System.DateTime? IssueDateTo { get; set; }
+}
 
 public class ListMyInvoicesQueryHandler : IRequestHandler<ListMyInvoicesQuery, OperationResult<List<MyInvoiceDto>>>
 {
@@ -27,8 +33,15 @@ public class ListMyInvoicesQueryHandler : IRequestHandler<ListMyInvoicesQuery, O
         if (_userProvider.UserId is not int userId)
             return new OperationResult<List<MyInvoiceDto>>().AddError("Sisselogitud kasutajat ei leitud.");
 
+        if (request.IssueDateFrom.HasValue && request.IssueDateTo.HasValue && request.IssueDateFrom > request.IssueDateTo)
+            return new OperationResult<List<MyInvoiceDto>>(new List<MyInvoiceDto>());
+
         var rows = await _context.Invoices
             .Where(i => i.Registration.Customer.Email == _context.SystemUsers.Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefault())
+            .Where(i => request.InvoiceNumber == null || request.InvoiceNumber == "" || i.InvoiceNumber.Contains(request.InvoiceNumber.Trim()))
+            .Where(i => !request.Status.HasValue || i.Status == request.Status.Value)
+            .Where(i => !request.IssueDateFrom.HasValue || i.IssueDate >= request.IssueDateFrom.Value)
+            .Where(i => !request.IssueDateTo.HasValue || i.IssueDate <= request.IssueDateTo.Value)
             .OrderByDescending(i => i.IssueDate)
             .Select(i => new MyInvoiceDto
             {

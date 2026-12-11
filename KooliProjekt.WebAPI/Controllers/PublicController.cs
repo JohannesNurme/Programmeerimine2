@@ -12,8 +12,8 @@ public class PublicController : ApiControllerBase
     public PublicController(IMediator mediator) => _mediator = mediator;
 
     [HttpGet("events")]
-    public async Task<IActionResult> ListAvailableEvents()
-        => Result(await _mediator.Send(new ListPublicEventsQuery()));
+    public async Task<IActionResult> ListAvailableEvents([FromQuery] ListPublicEventsQuery query)
+        => Result(await _mediator.Send(query));
 
     [HttpGet("events/{id:int}")]
     public async Task<IActionResult> GetEvent(int id)
@@ -31,8 +31,8 @@ public class PublicController : ApiControllerBase
         => Result(await _mediator.Send(command));
 
     [HttpGet("me/registrations")]
-    public async Task<IActionResult> ListMyRegistrations()
-        => Result(await _mediator.Send(new ListMyRegistrationsQuery()));
+    public async Task<IActionResult> ListMyRegistrations([FromQuery] ListMyRegistrationsQuery query)
+        => Result(await _mediator.Send(query));
 
     [HttpPost("me/registrations/{eventId:int}")]
     public async Task<IActionResult> RegisterForEvent(int eventId)
@@ -46,10 +46,10 @@ public class PublicController : ApiControllerBase
         => Result(await _mediator.Send(new CancelMyRegistrationCommand { RegistrationId = registrationId }));
 
     [HttpGet("me/invoices")]
-    public async Task<IActionResult> ListMyInvoices()
-        => Result(await _mediator.Send(new ListMyInvoicesQuery()));
+    public async Task<IActionResult> ListMyInvoices([FromQuery] ListMyInvoicesQuery query)
+        => Result(await _mediator.Send(query));
 
     [HttpGet("me/payments")]
-    public async Task<IActionResult> ListMyPayments()
-        => Result(await _mediator.Send(new ListMyPaymentsQuery()));
+    public async Task<IActionResult> ListMyPayments([FromQuery] ListMyPaymentsQuery query)
+        => Result(await _mediator.Send(query));
 }

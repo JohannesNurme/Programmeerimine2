@@ -17,7 +17,7 @@ public class GetSystemUserListQueryHandler : IRequestHandler<GetSystemUserListQu
 
     public async Task<OperationResult<PagedResult<SystemUserDto>>> Handle(GetSystemUserListQuery request, CancellationToken cancellationToken)
     {
-        var query = _context.SystemUsers.AsNoTracking().OrderBy(u => u.Id).Select(u => new SystemUserDto
+        var query = _context.SystemUsers.AsNoTracking().Where(u => request.Name == null || request.Name == "" || (u.FirstName + " " + u.LastName).Contains(request.Name.Trim()) || u.FirstName.Contains(request.Name.Trim()) || u.LastName.Contains(request.Name.Trim())).Where(u => request.Email == null || request.Email == "" || u.Email.Contains(request.Email.Trim())).Where(u => !request.IsAdmin.HasValue || u.IsAdmin == request.IsAdmin.Value).OrderBy(u => u.Id).Select(u => new SystemUserDto
         {
             Id = u.Id,
             Name = u.FirstName + " " + u.LastName,

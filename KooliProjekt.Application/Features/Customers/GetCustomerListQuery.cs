@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using MediatR;
 using KooliProjekt.Application.Data;
 
@@ -8,5 +8,8 @@ namespace KooliProjekt.Application.Features.Customers
     {
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 10;
+        public string? Name { get; set; }
+        public string? Email { get; set; }
+        public string? Phone { get; set; }
     }
 }
